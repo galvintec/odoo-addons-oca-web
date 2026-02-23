@@ -10,21 +10,31 @@
                     <field name="pwa_short_name" placeholder="Odoo" />
                 </setting>
                 <setting string="Colors">
-                    <div class="w-50 row">
-                        <span class="d-block w-75 py-2">Background Color</span>
+                    <div class="w-75 row ">
+                        <span class="d-block w-50 py-2">Background Color</span>
                         <field
                             name="pwa_background_color"
                             class="d-block w-25 p-0 m-0"
                             widget="color"
                         />
+                        <button
+                            type="object"
+                            name="set_auto_color_bg"
+                            class="w-25 d-block btn-primary"
+                        >Auto</button>
                     </div>
-                    <div class="w-50 row mt-1">
-                        <span class="d-block w-75 py-2">Theme Color</span>
+                    <div class="w-75 row mt-1">
+                        <span class="d-block w-50 py-2">Theme Color</span>
                         <field
                             name="pwa_theme_color"
                             class="d-block w-25 p-0 m-0"
                             widget="color"
                         />
+                        <button
+                            type="object"
+                            name="set_auto_color_theme"
+                            class="w-25 d-block btn-primary"
+                        >Auto</button>
                     </div>
                 </setting>
                 <setting string="Icon">

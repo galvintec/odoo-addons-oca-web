@@ -5,7 +5,7 @@
     "author": "Tecnativa, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/web",
     "version": "19.0.1.0.0",
-    "depends": ["web"],
+    "depends": ["web", "base"],
     "license": "AGPL-3",
     "category": "Website",
     "installable": True,

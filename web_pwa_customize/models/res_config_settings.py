@@ -51,9 +51,17 @@ class ResConfigSettings(models.TransientModel):
         icon_bytes = io.BytesIO(decoded_icon)
         return Image.open(icon_bytes)
 
-    def _write_icon_to_attachment(self, extension, mimetype, size=None):
+    def _write_icon_to_attachment(
+        self, extension, mimetype, size=None, default_value=None
+    ):
         url = self._pwa_icon_url_base + extension
         icon = self.pwa_icon
+
+        """ Si la imagen no está cargada ( el usuario no ha subido ninguna),
+        cargamos la de la compañía asociada al usuario activo """
+        if not self.pwa_icon:
+            icon = self.env.user.company_id.logo
+
         # Resize image
         if size:
             image = self._unpack_icon(icon)
@@ -90,18 +98,30 @@ class ResConfigSettings(models.TransientModel):
             .search([("url", "like", self._pwa_icon_url_base)])
         )
         # Delete or ignore if no icon provided
+        """
+
+        Tenemos que eliminar este bloque de código del módulo original;
+        devuelve de forma temprana si el usuario no carga nada
+
         if not self.pwa_icon:
             if pwa_icon_ir_attachments:
                 pwa_icon_ir_attachments.unlink()
-            return res
+            return res """
         # Fail if icon provided is larger than 2mb
         if sys.getsizeof(self.pwa_icon) > 2196608:
             raise exceptions.UserError(
                 _("You can't upload a file with more than 2 MB.")
             )
+
+        """En el caso en que no haya una imagen cargada
+        pasamos la de la compañía por defecto """
         # Confirm if the pwa_icon binary content is an SVG or PNG
         # and process accordingly
-        decoded_pwa_icon = base64.b64decode(self.pwa_icon)
+        if not self.pwa_icon:
+            decoded_pwa_icon = base64.b64decode(self.env.user.company_id.logo)
+        else:
+            decoded_pwa_icon = base64.b64decode(self.pwa_icon)
+
         # Full mimetype detection
         pwa_icon_mimetype = guess_mimetype(decoded_pwa_icon)
         pwa_icon_extension = "." + pwa_icon_mimetype.split("/")[-1].split("+")[0]
@@ -119,10 +139,21 @@ class ResConfigSettings(models.TransientModel):
         # write multiple sizes if not SVG
         if pwa_icon_extension != ".svg":
             # Fail if provided PNG is smaller than 512x512
-            if self._unpack_icon(self.pwa_icon).size < (512, 512):
-                raise exceptions.UserError(
-                    _("You can only upload PNG files bigger than 512x512")
-                )
+
+            """La imagen que devuelve el campo logo_web de res_company
+            tiene siempre un tamaño de 180x180,
+            tenemos que eliminar el filtro de tamaño 512x512 que se aplica de forma general """
+            if self.pwa_icon:
+                if self._unpack_icon(self.pwa_icon).size < (512, 512):
+                    raise exceptions.UserError(
+                        _("You can only upload PNG files bigger than 512x512")
+                    )
+            else:
+                if self._unpack_icon(self.env.user.company_id.logo).size < (180, 180):
+                    raise exceptions.UserError(
+                        _("You can only upload PNG files bigger than 180x180")
+                    )
+
             for size in [
                 (128, 128),
                 (144, 144),
@@ -134,3 +165,17 @@ class ResConfigSettings(models.TransientModel):
                 self._write_icon_to_attachment(
                     pwa_icon_extension, pwa_icon_mimetype, size=size
                 )
+
+    def set_auto_color_theme(self):
+        self.ensure_one()
+        self.pwa_theme_color = self.env.user.company_id.company_colors[
+            "color_button_bg"
+        ]
+        self.set_values()
+
+    def set_auto_color_bg(self):
+        self.ensure_one()
+        self.pwa_background_color = self.env.user.company_id.company_colors[
+            "color_navbar_bg"
+        ]
+        self.set_values()
